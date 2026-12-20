@@ -1,0 +1,24 @@
+# Cloudflare Worker (free plan) for the WhatsApp bot.
+# Deploy:  npx wrangler deploy
+# Secrets: npx wrangler secret put WHATSAPP_TOKEN   (also ARBOX_API_KEY, WEBHOOK_TOKEN; ANTHROPIC_API_KEY only for AI mode)
+name = "savoy-whatsapp-bot"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+[vars]
+WHATSAPP_PROVIDER = "meta"
+WHATSAPP_PHONE_NUMBER_ID = ""
+HANDOFF_HOURS = "4"
+BOT_MODEL = "claude-haiku-5-5"
+
+# Optional memory between messages (needed for AI mode and for "talk to staff" pauses).
+# Create it with:  npx wrangler kv namespace create BOT_KV   and paste the id here.
+# [[kv_namespaces]]
+# binding = "BOT_KV"
+# id = ""

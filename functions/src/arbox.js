@@ -2,10 +2,11 @@
 // Verified against the Savoy account: /locations, /schedule, /users/searchUser,
 // /users/memberships, /membershipTypes.
 
-const BASE_URL = process.env.ARBOX_BASE_URL || "https://arboxserver.arboxapp.com/api/public/v3";
+const ENV = globalThis.process?.env ?? {};
+const BASE_URL = ENV.ARBOX_BASE_URL || "https://arboxserver.arboxapp.com/api/public/v3";
 // Arbox expects the key in a header; the name is configurable in case your
 // account's docs say otherwise.
-const KEY_HEADER = process.env.ARBOX_API_KEY_HEADER || "apiKey";
+const KEY_HEADER = ENV.ARBOX_API_KEY_HEADER || "apiKey";
 
 export class ArboxError extends Error {
   constructor(message, status) {
@@ -14,7 +15,7 @@ export class ArboxError extends Error {
   }
 }
 
-export function createArbox({ apiKey = process.env.ARBOX_API_KEY, fetchImpl = fetch } = {}) {
+export function createArbox({ apiKey = ENV.ARBOX_API_KEY, fetchImpl = fetch } = {}) {
   async function get(path, params = {}) {
     const url = new URL(BASE_URL + path);
     for (const [k, v] of Object.entries(params)) {

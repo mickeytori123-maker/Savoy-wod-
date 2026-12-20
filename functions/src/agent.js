@@ -3,12 +3,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { simplifyClass, simplifyMembership, simplifyMembershipType } from "./arbox.js";
 
-export const MODEL = process.env.BOT_MODEL || "claude-opus-5-5";
+const ENV = globalThis.process?.env ?? {};
+export const MODEL = ENV.BOT_MODEL || "claude-opus-5-5";
 // Short chat replies don't need deep thinking; raise to "medium" if answers feel shallow.
-export const EFFORT = process.env.BOT_EFFORT || "low";
+export const EFFORT = ENV.BOT_EFFORT || "low";
 const MAX_STEPS = 8;
 // Plan names (or parts of names) never offered to customers, comma-separated.
-const HIDDEN_PLANS = (process.env.BOT_HIDDEN_PLANS || "צוות").split(",").map((s) => s.trim()).filter(Boolean);
+const HIDDEN_PLANS = (ENV.BOT_HIDDEN_PLANS || "צוות").split(",").map((s) => s.trim()).filter(Boolean);
 const TZ = "Asia/Jerusalem";
 
 export const TOOLS = [
@@ -183,7 +184,7 @@ export async function runTool(name, input, ctx) {
 /**
  * Handle one incoming message.
  * state: { messages: MessageParam[], pending: ToolResultBlockParam[] } (mutated and returned)
- * ctx: { client, arbox, member, getWorkout, notifyStaff, send(reply), system }
+ * ctx: { client, arbox, member, getWorkout, notifyStaff, send(reply), system, model?, effort? }
  */
 export async function handleMessage(state, text, ctx) {
   const client = ctx.client || new Anthropic();
@@ -192,12 +193,14 @@ export async function handleMessage(state, text, ctx) {
   state.messages.push({ role: "user", content: userContent });
 
   for (let step = 0; step < MAX_STEPS; step++) {
+    const model = ctx.model || MODEL;
+    // Haiku has no server-side refusal fallback; the bigger models do.
+    const fallback = model.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" };
     const response = await client.beta.messages.create({
-      model: MODEL,
+      model,
       max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default", // if a safety classifier declines, the API retries on a fallback model
-      output_config: { effort: EFFORT },
+      ...fallback,
+      output_config: { effort: ctx.effort || EFFORT },
       cache_control: { type: "ephemeral" },
       system: ctx.system,
       tools: TOOLS,

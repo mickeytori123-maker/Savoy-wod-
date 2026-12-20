@@ -195,3 +195,46 @@ test("staff echoes (coexistence) are detected, customer messages are not", async
   ] }] };
   assert.deepEqual(parseStaffEchoes(payload), ["972500000000"]);
 });
+
+// --- free (menu) mode ---
+import { route, handleMenuMessage } from "../src/menu.js";
+
+test("menu understands common Hebrew requests", () => {
+  assert.equal(route("מה יש מחר?").action, "day_tomorrow");
+  assert.equal(route("יש שיעור הערב?").action, "day_today");
+  assert.equal(route("מתי נגמר המנוי שלי").action, "my_membership");
+  assert.equal(route("כמה עולה מנוי?").action, "prices");
+  assert.equal(route("אפשר אימון ניסיון?").action, "trial");
+  assert.equal(route("איפה אתם? יש חניה?").action, "address");
+  assert.equal(route("אני רוצה לדבר עם נציג").action, "human");
+  assert.equal(route("שלום").action, "menu");
+  assert.equal(route('[בחר באפשרות: "07:30" | id=cls_2026-12-21_5]').action, "cls_2026-12-21_5");
+});
+
+test("menu shows tomorrow's classes as a list and sends the registration link", async () => {
+  const sent = [];
+  const cls = (id, start, name) => ({ schedule_id: id, date: "2026-12-21", start_time: start, end_time: "x", session_name: name, max_participants: 12, registration_link: `http://reg/${id}`, disable_cancellation_time: 2 });
+  const arbox = { getSchedule: async () => [cls(2, "18:00", "CrossFit"), cls(1, "07:30", "CrossFit"), cls(3, "09:00", "Open Gym")] };
+  const ctx = { arbox, member: { arbox: { userId: 1, firstName: "מיקי" } }, send: async (r) => sent.push(r), now: new Date("2026-12-20T18:00:00Z") };
+  await handleMenuMessage("מה יש מחר?", ctx);
+  assert.deepEqual(sent[0].options.map((o) => o.title), ["07:30 CrossFit", "18:00 CrossFit", "Open Gym"]);
+  await handleMenuMessage('[x | id=cls_2026-12-21_2]', ctx);
+  assert.match(sent[1].text, /http:\/\/reg\/2/);
+  assert.match(sent[1].text, /שעתיים/);
+});
+
+test("menu greets by name and hands off on request", async () => {
+  const sent = [];
+  const ctx = { arbox: {}, member: { arbox: { userId: 1, firstName: "מיקי" } }, send: async (r) => sent.push(r) };
+  await handleMenuMessage("היי", ctx);
+  assert.match(sent[0].text, /מיקי/);
+  assert.ok(sent[0].options.some((o) => o.id === "my_membership"));
+  const r = await handleMenuMessage("נציג בבקשה", ctx);
+  assert.equal(r.handoff, true);
+});
+
+test("menu recovers from an Arbox error", async () => {
+  const sent = [];
+  await handleMenuMessage("מה יש היום", { arbox: { getSchedule: async () => { throw new Error("down"); } }, member: null, send: async (r) => sent.push(r) });
+  assert.match(sent[0].text, /לא הצלחתי/);
+});
