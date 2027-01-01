@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Make__scenario_list",
+      "mcp__Make__scenario_get",
+      "mcp__Make__scenario_module_get",
+      "mcp__Make__scenario_activate",
+      "mcp__Make__scenario_deactivate",
+      "mcp__Make__scenario_run",
+      "mcp__Make__scenario_execution_list",
+      "mcp__Make__scenario_execution_get",
+      "mcp__Make__scenario_execution_inspect",
+      "mcp__Make__scenario_execution_module_get",
+      "mcp__Make__scenario_trigger_inspect",
+      "mcp__Make__data_store_record_list",
+      "mcp__Make__module_field_resolve",
+      "mcp__Facebook_ads__ads_get_ad_entities",
+      "mcp__Facebook_ads__ads_get_dataset_stats",
+      "mcp__Facebook_ads__ads_get_custom_audience",
+      "mcp__Facebook_ads__ads_get_creatives",
+      "mcp__Adspirer_Ads_Performance_Marketing_Agent__get_meta_campaign_performance",
+      "mcp__Adspirer_Ads_Performance_Marketing_Agent__meta_ads",
+      "mcp__claude-code-remote__get_trigger",
+      "mcp__claude-code-remote__update_trigger",
+      "mcp__claude-code-remote__send_later",
+      "ReadNotifications"
+    ]
+  }
+}
